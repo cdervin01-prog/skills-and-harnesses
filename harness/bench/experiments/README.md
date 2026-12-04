@@ -34,3 +34,38 @@ asking for results), never the prompt.
 Agentic loops: many tool calls where each result feeds the next. Every experiment
 here is a single decision. The real failure mode may live in the loop, not the
 context window, and would need fixtures that run the model against tool output.
+
+---
+
+# Sampler parameters (separate from the decay question)
+
+Tested whether the API honours the sampler settings we would need to vary
+`top_p`/`top_k`/`seed` deliberately. Script: `samplers.py`.
+
+| parameter | accepted (HTTP 200) | honoured |
+|---|---|---|
+| `seed` | yes | **no** — same seed, same prompt, temp=1.0 → 3 different answers |
+| `top_k` | yes, any value incl. 0 | **unverified** — `top_k=1` at temp=1.0 still gave 3 distinct answers |
+| `temperature` | yes | yes — temp=0 gave near-identical output (trailing length still varied) |
+| `top_p` | yes | not isolated |
+
+`top_k` is not in the OpenAI-compatible schema; several providers accept and drop
+unknown fields rather than erroring, so 200 is not evidence of effect.
+
+## Consequence for the bench
+
+Every run made so far assumed "same seed set across arms". That was never true:
+Gemini rejects `seed`, OpenRouter accepts and ignores it. The comparisons remain
+valid as **independent-group** tests (which is what Fisher exact assumes), but:
+
+- no sample can be reproduced by re-running it
+- margins below ~10 points cannot be distinguished from sampling noise
+
+Temperature 0 is the only reliable way to get a repeatable run on this route.
+
+## On using samplers to counter drift
+
+Unresolved. The idea — drop temperature or narrow `top_p` on the turn that re-reads
+a long-context instruction — cannot be implemented through this API for `seed` or
+`top_k`. `top_p` and `temperature` do work, and the decay experiments found nothing
+for them to correct. Recorded as an open idea, not a finding.
