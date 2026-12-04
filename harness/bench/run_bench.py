@@ -291,7 +291,8 @@ def score(reply: str, q: dict, memory: str = "") -> dict:
 
 def a_canary_tokens() -> int:
     """Enough room for a reasoning model to think AND answer."""
-    return 400 if BACKEND in ("deepseek", "openrouter") else 64
+    # every API reasoning model here burns its budget on thinking before answering
+    return 400 if BACKEND in ("deepseek", "openrouter", "ergo") else 64
 
 
 def canary(seeds: list[int]) -> int:
@@ -330,7 +331,7 @@ def main() -> int:
     ap.add_argument("--start-seed", type=int, default=1)
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--all", action="store_true")
-    ap.add_argument("--backend", default="local", choices=("local", "gemini", "deepseek", "openrouter"))
+    ap.add_argument("--backend", default="local", choices=("local", "gemini", "deepseek", "openrouter", "ergo"))
     ap.add_argument("--model", default=None, help="override model name (gemini)")
     ap.add_argument("--max-tokens", type=int, default=1600)
     ap.add_argument("--memory", action="store_true",

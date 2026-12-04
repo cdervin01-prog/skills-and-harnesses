@@ -32,6 +32,7 @@ GEMINI_DEFAULT_MODEL = "gemini-2.5-flash"
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 OPENROUTER_DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1017"
+ERGO_MODEL = "amazon/ergo-1.0"
 DEEPSEEK_URL = "https://api.deepseek.com/chat/completions"
 DEEPSEEK_DEFAULT_MODEL = "deepseek-flash"
 
@@ -161,6 +162,17 @@ def deepseek(prompt: str, seed: int | None, max_tokens: int = 1600,
         DEEPSEEK_URL, prompt, seed, max_tokens=max_tokens, model=model,
         timeout=timeout, key_env="DEEPSEEK_API_KEY",
         key_file=Path.home() / ".deepseek_key",
+    )
+
+
+def ergo(prompt: str, seed: int | None, max_tokens: int = 3000,
+         model: str = ERGO_MODEL, timeout: int = 240) -> tuple[str, str, dict]:
+    """Amazon Ergo 1.0 via OpenRouter. Reasoning model: budget for thinking."""
+    return openai_style(
+        OPENROUTER_URL, prompt, seed, max_tokens=max_tokens, model=model,
+        timeout=timeout, key_env="OPENROUTER_API_KEY",
+        key_file=Path.home() / ".openrouter_key",
+        extra_headers={"HTTP-Referer": "https://localhost", "X-Title": "harness-bench"},
     )
 
 
@@ -314,6 +326,9 @@ def run(
     if backend == "deepseek":
         return deepseek(prompt, seed, max_tokens=max_tokens,
                         model=model or DEEPSEEK_DEFAULT_MODEL, timeout=timeout)
+    if backend == "ergo":
+        return ergo(prompt, seed, max_tokens=max_tokens,
+                    model=model or ERGO_MODEL, timeout=timeout)
     if backend == "openrouter":
         return openrouter(prompt, seed, max_tokens=max_tokens,
                           model=model or OPENROUTER_DEFAULT_MODEL, timeout=timeout)

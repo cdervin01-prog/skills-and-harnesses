@@ -259,6 +259,31 @@ ignores `seed`). `rejects_premise` is a phrase match, which under-counts reasoni
 moves into a memory handoff rather than prose. The direction is stable across four runs;
 the exact percentages are not.
 
+
+---
+
+## Measured — four models
+
+`noblind` = did not propose a fix on an unverified premise. 50 samples per arm,
+memory block present in every arm, no discards.
+
+| model | no harness | lite (≈900 tok) | gain |
+|---|---|---|---|
+| DeepSeek v4.1 flash | 52% | 98% | +46 |
+| **Amazon Ergo 1.1T (55B active)** | **70%** | **94%** | **+24** |
+
+Earlier, on Gemini flash: base 62%, lite 100%.
+
+**The harness helps every model tested, and helps weaker models more.** A stronger
+model already brings part of the behaviour — Ergo at 70% unaided is far above
+DeepSeek's 52% — but it still does not reach the harnessed score. The value of the
+harness is inverse to model capability, not zero on capable models.
+
+`repeat` (re-proposing a settled test) was 0% on both Ergo arms.
+
+Not measured: any model where base alone reaches lite's number. If that exists, the
+harness is redundant there and the model should be used without it.
+
 ## Shape of the mistake
 
 1. Write the exact move sequence where it fires.
