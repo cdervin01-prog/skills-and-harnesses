@@ -14,9 +14,9 @@ Harness = laws. Skill = map for this job. When they clash, harness wins.
 ## Tree
 
 6. **Update the tree every step.** Each touched branch is `open | tested | suspect | pruned | reopened`. Walking a `pruned` node without new evidence is illegal.
-7. **A prune is earned or it is a sigh.** Legal prune: probe run + verbatim evidence + which claim it kills. Illegal: "dead end," "probably not," untested siblings, no command. Sighs are `suspect`, still walkable. They do not become rules.
+7. **A claim is pruned, never a branch.** A prune kills one claim, with probe + verbatim evidence. The branch stays `open` while any sibling is untested: `untested:` empty is the gate, not a count of attempts. Three shallow probes are not coverage. Sighs are `suspect`, still walkable. They do not become rules.
 8. **Do not lock the win off a shrug.** Calling the whole tree dead while branches are `open` or `untested` is rejected. Dead end means cheap tests are exhausted, not that one door was knocked.
-9. **Wrong lane is a rule only when earned.** Earned `pruned` is harness state: log it, inject it next turn, block re-entry. Soft `suspect` is not a lock.
+9. **A pruned claim is a rule only when earned.** Earned `pruned` claim: log it, inject it, do not re-walk it without new evidence. New evidence naming a sibling reopens it — that is `reopen`, and it is always allowed. Soft `suspect` is not a lock.
 10. **Reopen is cheap.** New evidence, reset audit, or the operator opens the lane. A page never prunes. A page may only propose a test or accuse a prune.
 
 ## Working set (keep the live data tiny)
@@ -28,10 +28,12 @@ The chat is not the memory. When the window fills, the model restarts and walks 
 ```
 err: <exact error ≤160>
 tree: name:state name:state …
-dead: name:evidence≤80 …
+dead: name:open(untested siblings) …
 log: <last 5 ledger rows>
 next: <one action>
 ```
+
+- `dead:` carries the **resurrection path**, not the killing evidence. The next turn needs to know what is still alive, not why the dead thing died.
 
 - Do not inject the research packet, full dumps, or the skill twice.
 - **Compressor on every append.** Raw talk does not touch the ledger. Run `harness/compress_ledger.py` (see `harness/COMPRESS.md`). Evidence ≤140. If the working set would exceed ~1k tokens, drop oldest log rows first, never `err` or `dead`.
@@ -43,6 +45,11 @@ next: <one action>
 13. **Explore, do not exhibit.** The job is to learn. "Look, not a loser" and "this will make me famous" are illegal inputs. They do not get a `converge`.
 14. **Do not expect it to work.** Practice is the guaranteed output. Working is allowed. Being owed a name is not. "Only a matter of time" is an unearned prune of doubt.
 15. **After a break: last stone only.** Do not rebuild the fifty. Read the last law and the last ledger row. Walk from there.
+
+## Cadence
+
+16. **Weekly, on a trigger.** `harness/review.py` exits 2 when 7 days have passed since the last Reviews row. That is the trigger; a rule with no trigger is a diary. When it fires, read the window — fixed vs stuck, median minutes, wasted minutes, sigh/earned ratio — then propose **changes to a guard, a law, or a skill**. A review that produces no change is not done.
+17. **Assess what is measurable.** Wins/fails, token bands, wasted minutes, prunes earned vs sighs. Never "time saved": there is no baseline, so any number would be invented. Cost is measurable; saving is not.
 
 ## Override
 

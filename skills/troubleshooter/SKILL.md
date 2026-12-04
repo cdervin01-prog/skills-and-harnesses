@@ -1,3 +1,8 @@
+<!--
+RETIRED 2026-12-04. Measured: 4184 tokens, 0/50 rejects a false premise;
+token-matched filler also 0/50. Do not ship to a model as instructions.
+See harness/GUARDS.md 'Measured — what to stop shipping'. Kept as a record.
+-->
 ---
 name: troubleshooter
 description: Disciplined state-machine troubleshooting for ANY failing system (service, connection, device, tool, build). No free-form hunting. Forces evidence-only pruning, cheapest-test-first ordering, a compressed append-only ledger, and bounded resets. Web fan-out is an escalation at a logged dead end only, with a narrow search warrant and a hard token cap. Use whenever a failure appears and the first instinct would be to guess-and-test. Fill in <target>, <branches>, <failures> per problem; keep the rules and structure as-is.
