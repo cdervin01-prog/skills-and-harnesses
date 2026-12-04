@@ -69,3 +69,37 @@ Unresolved. The idea — drop temperature or narrow `top_p` on the turn that re-
 a long-context instruction — cannot be implemented through this API for `seed` or
 `top_k`. `top_p` and `temperature` do work, and the decay experiments found nothing
 for them to correct. Recorded as an open idea, not a finding.
+
+---
+
+# Amazon Ergo 1.0 as a classifier (2026-12-04)
+
+Ergo 1.0 (`amazon/ergo-1.0`, released 1 Dec 2026, open weights, 1M ctx) on the
+probe-vs-mutation task that `guard_action.py`'s regex handles by hand.
+Script: `ergo_classify.py`.
+
+| classifier | score | notes |
+|---|---|---|
+| local Qwen3-4B (untrained, temp 0) | 5/12 | called `rm` a PROBE, `df -h` a MUTATION |
+| `guard_action.py` regex | ~10/12 | misses piped commands, `sed -i` |
+| **`amazon/ergo-1.0`** | **12/12** | $0.0002 per call, 49 reasoning tokens |
+
+Cost for all twelve: $0.0024.
+
+## What this validates
+
+The task has hand-checkable ground truth, which is why it is testable at all —
+unlike "was this a good probe", where the rubric would come from me and inherit
+my errors.
+
+Ergo reasons before answering (`reasoning_tokens: 49` on a 70-token prompt), which
+is the same reason Jeeves reasons before deciding.
+
+## What it does not settle
+
+- No `logprobs` on this route, so a label, not a calibrated probability. Fine for a
+  guard, which needs a decision; rules out Jeeves-style confidence thresholding.
+- This is classification, not judgment. Six scorers failed on judgment tonight; a
+  model that is perfect at "is this a mutation" says nothing about "is this a
+  correct probe".
+- One task, twelve cases, one model. Suggestive, not a benchmark.
