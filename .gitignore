@@ -2,3 +2,5 @@
 *.log
 .git/__pycache__/
 harness/bench/*.lock
+__pycache__/
+*.pyc

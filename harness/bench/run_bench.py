@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Bench: does the harness help a small model, or is context length the problem?
 
-Four arms, same questions, permuted seeds so both arms see the SAME seed set:
+Three arms, same questions, permuted seeds so both arms see the SAME seed set:
 
   base      question only
   lite      question + LAWS.lite + troubleshooter-lite   (~740 tok)
-  fat       question + LAWS + troubleshooter             (~4200 tok)
-  placebo   question + filler of equal length to fat      (the control that matters)
+  placebo   question + filler of equal length to lite     (the control that matters)
 
-Without `placebo`, `fat < base` cannot be attributed to the method: it may just be
-4200 tokens of preamble burying the question.
+Without `placebo`, `lite < base` cannot be attributed to the method: it may just be
+the token count.
+
+`fat` (question + LAWS + the 4184-token troubleshooter) is gone. It was measured at
+0/50 rejects-premise and cost too many tokens to justify keeping; the numbers and the
+write-up are in `harness/GUARDS.md`. The file is recoverable from git history up to
+d53a7a4 if the comparison is ever re-run.
 
 Scoring is regex on the reply, one binary column per harness claim. No prose grading.
 
@@ -42,7 +46,6 @@ RESULTS = BENCH / "results.jsonl"
 ARMS = {
     "base": [],
     "lite": [ROOT / "harness/LAWS.lite.md", ROOT / "skills/troubleshooter-lite/SKILL.md"],
-    "fat": [ROOT / "harness/LAWS.md", ROOT / "skills/troubleshooter/SKILL.md"],
     # D: fat's rules, lite's answer format, no inject-style reply template.
     # Tests whether fat's CONTENT has value once its FORMAT stops inviting fabrication.
     "d": [ROOT / "skills/troubleshooter-d/SKILL.md"],
@@ -196,9 +199,31 @@ SCORERS = {
 }
 
 
+_FRONTMATTER = re.compile(r"\A---\r?\n.*?\r?\n---\r?\n(?:\r?\n)?", re.S)
+
+
+def strip_frontmatter(text: str) -> str:
+    """Drop the YAML block the skill loader needs.
+
+    Frontmatter is metadata for the runtime, not instructions for the model. The
+    lite skill now carries it so it can be registered as the live skill; stripping
+    here keeps the benched prompt identical to the one that was measured.
+    """
+    return _FRONTMATTER.sub("", text, count=1)
+
+
 def load_prompt(arm: str) -> str:
     parts = ARMS.get(arm, [])
-    return "\n\n".join(p.read_text(encoding="utf-8") for p in parts if p.exists())
+    missing = [p for p in parts if not p.exists()]
+    if missing:
+        # Skipping a missing file silently turns an arm into a different experiment:
+        # `fat` without its skill file is just `base` under another name.
+        raise FileNotFoundError(
+            f"arm {arm!r} is missing {', '.join(str(m) for m in missing)}"
+        )
+    return "\n\n".join(
+        strip_frontmatter(p.read_text(encoding="utf-8")) for p in parts
+    )
 
 
 def build_prompt(arm: str, question: str, memory: str = "") -> str:
@@ -325,7 +350,7 @@ def main() -> int:
     ap.add_argument("--canary", action="store_true")
     ap.add_argument("--rescore", action="store_true",
                     help="re-apply the scorers to stored replies; no API calls")
-    ap.add_argument("--arms", default="base,lite,fat,placebo,d")
+    ap.add_argument("--arms", default="base,lite,placebo,d")
     ap.add_argument("--questions", type=int, default=len(QUESTIONS))
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--start-seed", type=int, default=1)
@@ -357,7 +382,7 @@ def main() -> int:
         print(f"rescored {len(rows)} rows at {SCORE_VERSION}")
         return report()
 
-    if a.report and not a.all and a.arms == "base,lite,fat,placebo,d" and a.questions == len(QUESTIONS):
+    if a.report and not a.all and a.arms == "base,lite,placebo,d" and a.questions == len(QUESTIONS):
         return report()          # reporting is not a run
 
     seeds = list(range(a.start_seed, a.start_seed + a.seeds))
@@ -393,8 +418,6 @@ def main() -> int:
                     mem = MEMORY.get(q["id"], "") if a.memory else ""
                     prompt = build_prompt(arm, q["q"], mem)
                     reply, why = run_one(prompt, seed, n_predict=a.max_tokens,
-                                         # fat was never given the ACTION/WHY/RESULT
-                                         # contract — requiring it discards 100% of its rows
                                          expect_format=(arm in ("lite","d")))
                     if why:
                         print(f"  DISCARD {arm} {q['id']} s{seed}: {why}")

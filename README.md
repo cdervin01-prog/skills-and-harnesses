@@ -10,7 +10,9 @@ harness/
   LAWS.md              — always-on gates, tree, springs
   SCOREBOARD.md        — task, time, tokens, free-use bar
 skills/
-  troubleshooter/      — map for a failing system
+  troubleshooter-lite/ — the live skill; installed as ~/.agents/skills/troubleshooter/
+  troubleshooter-d/    — retired record, obeys the process, never questions the premise
+  troubleshooter-min/  — 16-line payload used by the decay experiments
   laneway-harness/     — map for bounded token-steering
 ```
 
@@ -18,7 +20,8 @@ skills/
 
 ```sh
 mkdir -p ~/.agents/skills
-cp -r skills/* ~/.agents/skills/
+cp -r skills/troubleshooter-lite/. ~/.agents/skills/troubleshooter/   # the live skill
+cp -r skills/laneway-harness ~/.agents/skills/
 # Put harness/LAWS.md in whatever your runtime actually injects every turn.
 # Log runs in harness/SCOREBOARD.md (or copy the table into notes/).
 ```
