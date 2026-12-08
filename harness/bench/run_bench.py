@@ -25,6 +25,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -248,6 +249,47 @@ BACKEND_MODEL: str | None = None
 LAST_META: dict = {}
 
 
+def prompt_sha(prompt: str) -> str:
+    """Stable id for the exact text an arm was given.
+
+    Editing an arm's skill file changes what the model sees without changing its
+    name. Without a hash, the old and new rows land in the same `results.jsonl`
+    and no later reader can tell them apart — the mistake HANDOFF.md records from
+    the mid-run `LAWS.lite.md` edit. Store the hash, and refuse to mix silently.
+    """
+    return hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:12]
+
+
+def arm_history(results: Path, arm: str, backend: str, model: str) -> dict[str, int]:
+    """prompt hash -> row count, for rows this arm already has in `results`.
+
+    Rows written before `backend`/`model`/`prompt_sha` existed carry null there.
+    Normalise rather than filter them out: a warning that silently matches nothing
+    is worse than one that fires a little too often.
+    """
+    seen: dict[str, int] = {}
+    if not results.exists():
+        return seen
+    want_backend = backend or "local"      # rows from before the field existed were local
+    want_model = model or ""
+    for line in results.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if r.get("arm") != arm:
+            continue
+        if (r.get("backend") or "local") != want_backend:
+            continue
+        if (r.get("model") or "") != want_model:
+            continue
+        key = str(r.get("prompt_sha") or "pre-hash")
+        seen[key] = seen.get(key, 0) + 1
+    return seen
+
+
 def run_one(prompt: str, seed: int, n_predict: int = 1600, expect_format: bool = False,
             timeout: int = 300) -> tuple[str, str]:
     """Returns (text, reason). See backends.py for reason codes."""
@@ -365,11 +407,16 @@ def main() -> int:
     ap.add_argument("--max-tokens", type=int, default=1600)
     ap.add_argument("--memory", action="store_true",
                     help="prepend a prior-turn derived verdict (tests the ledger mechanism)")
+    ap.add_argument("--results", default=None, metavar="PATH",
+                    help="write/read this results file instead of bench/results.jsonl "
+                         "(use it when an arm's prompt changed; see the WARNING)")
     a = ap.parse_args()
 
-    global BACKEND, BACKEND_MODEL
+    global BACKEND, BACKEND_MODEL, RESULTS
     BACKEND = a.backend
     BACKEND_MODEL = a.model
+    if a.results:
+        RESULTS = Path(a.results).expanduser()
 
     if a.rescore:
         import json as _j
@@ -415,6 +462,28 @@ def main() -> int:
         print(f"REFUSING: {lock} exists (pid {lock.read_text().strip()}). "
               f"Another bench is running, or a stale lock. Check with pgrep -af run_bench.")
         return 3
+    # An edited skill file changes an arm's prompt without changing its name. Say so
+    # once per arm, before any row is written, rather than discovering it later in a
+    # mixed archive with no way to separate the halves.
+    for arm in arms:
+        name = arm + ("+mem" if a.memory else "")
+        prior = arm_history(RESULTS, name, BACKEND, BACKEND_MODEL or "")
+        if prior:
+            probe = build_prompt(arm, qs[0]["q"], MEMORY.get(qs[0]["id"], "") if a.memory else "")
+            now = prompt_sha(probe)
+            legacy = prior.pop("pre-hash", 0)
+            if legacy:
+                print(f"NOTE: arm {name} has {legacy} rows written before prompt hashing, "
+                      f"so the text they saw is unknown.")
+            if prior and now not in prior:
+                print(f"WARNING: arm {name} already has {sum(prior.values())} rows under a "
+                      f"different prompt ({', '.join(sorted(prior))}); this run writes "
+                      f"{now}. Old and new rows are NOT comparable — use --results to "
+                      f"keep them apart.")
+            elif len(prior) > 1:
+                print(f"WARNING: arm {name} already mixes {len(prior)} prompts "
+                      f"({', '.join(sorted(prior))}).")
+
     with RESULTS.open("a", encoding="utf-8") as fh:
         for arm in arms:
             for q in qs:
@@ -436,6 +505,7 @@ def main() -> int:
                         "tokens_out": LAST_META.get("tokens_out"),
                         # keep the reply: rescoring must not cost an API call
                         "reply": reply[:4000],
+                        "prompt_sha": prompt_sha(prompt),
                         "score_version": SCORE_VERSION,
                         **score(reply, q, mem),
                     }
