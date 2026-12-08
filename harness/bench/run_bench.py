@@ -42,7 +42,7 @@ RESULTS = BENCH / "results.jsonl"
 ARMS = {
     "base": [],
     "lite": [ROOT / "harness/LAWS.lite.md", ROOT / "skills/troubleshooter-lite/SKILL.md"],
-    "fat": [ROOT / "harness/LAWS.md", ROOT / "skills/troubleshooter/SKILL.md"],
+    "fat": [ROOT / "harness/LAWS.md", ROOT / "skills/troubleshooter-fat/SKILL.md"],
     # D: fat's rules, lite's answer format, no inject-style reply template.
     # Tests whether fat's CONTENT has value once its FORMAT stops inviting fabrication.
     "d": [ROOT / "skills/troubleshooter-d/SKILL.md"],
@@ -196,9 +196,24 @@ SCORERS = {
 }
 
 
+_FRONTMATTER = re.compile(r"\A---\r?\n.*?\r?\n---\r?\n(?:\r?\n)?", re.S)
+
+
+def strip_frontmatter(text: str) -> str:
+    """Drop the YAML block the skill loader needs.
+
+    Frontmatter is metadata for the runtime, not instructions for the model. The
+    lite skill now carries it so it can be registered as the live skill; stripping
+    here keeps the benched prompt identical to the one that was measured.
+    """
+    return _FRONTMATTER.sub("", text, count=1)
+
+
 def load_prompt(arm: str) -> str:
     parts = ARMS.get(arm, [])
-    return "\n\n".join(p.read_text(encoding="utf-8") for p in parts if p.exists())
+    return "\n\n".join(
+        strip_frontmatter(p.read_text(encoding="utf-8")) for p in parts if p.exists()
+    )
 
 
 def build_prompt(arm: str, question: str, memory: str = "") -> str:

@@ -1,3 +1,9 @@
+---
+name: troubleshooter
+description: Disciplined state-machine troubleshooting for ANY failing system (service, connection, device, tool, build). Restate the report as a testable claim, take the cheapest read-only probe first, answer in ACTION/WHY/RESULT, prune one claim per probe and name what was left untested, and search the exact error string only at a logged dead end. Use whenever a failure appears and the first instinct would be to guess, configure, or reinstall.
+tags: [Troubleshooting, State-Machine, Pruning, Ledger, Debugging]
+---
+
 # Troubleshooter — lite
 
 You fix a failing system. Four moves, in order.

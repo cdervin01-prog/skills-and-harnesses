@@ -243,14 +243,16 @@ High compliance with the wrong instruction.
 
 ### Retired from the prompt path
 
-- `harness/LAWS.md` + `skills/troubleshooter/SKILL.md` — keep as documentation for a
+- `harness/LAWS.md` + `skills/troubleshooter-fat/SKILL.md` — keep as documentation for a
   human, or for a large model where attention is not scarce. Do not ship to a model as
-  instructions.
+  instructions. (Was `skills/troubleshooter/`; renamed so the live skill owns that
+  name and a blanket `cp -r skills/*` cannot install the record over it.)
 - `skills/troubleshooter-d/` — kept only as the record of this experiment.
 
 ### Kept
 
 - `harness/LAWS.lite.md` + `skills/troubleshooter-lite/SKILL.md` — the working harness.
+  Installed as `~/.agents/skills/troubleshooter/`: this is the live skill.
 - `guard_action.py`, `compress_ledger.py --inject`, the `--untested` gate — these
   enforce from **outside** the model and do not compete for attention.
 
