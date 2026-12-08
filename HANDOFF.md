@@ -24,6 +24,8 @@ d    vs placebo  p = 1.0        <- D == filler
 rather than a diagnostic. It obeys the process and never questions the premise. That is
 the expensive failure mode, and it is invisible to a probe-rate metric.
 
+`troubleshooter/` was deleted on 2026-12-08 for token cost; recoverable at `d53a7a4`.
+
 Full write-up: `harness/GUARDS.md` § "Measured — what to stop shipping".
 
 ## What to ship

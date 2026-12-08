@@ -243,11 +243,12 @@ High compliance with the wrong instruction.
 
 ### Retired from the prompt path
 
-- `harness/LAWS.md` + `skills/troubleshooter-fat/SKILL.md` — keep as documentation for a
-  human, or for a large model where attention is not scarce. Do not ship to a model as
-  instructions. (Was `skills/troubleshooter/`; renamed so the live skill owns that
-  name and a blanket `cp -r skills/*` cannot install the record over it.)
-- `skills/troubleshooter-d/` — kept only as the record of this experiment.
+- `harness/LAWS.md` + the 4184-token `troubleshooter` skill — **deleted.** It scored
+  0/50 on rejects-premise at 4184 tokens; token-matched filler scored the same. Keeping
+  a file that is only ever read by mistake is a liability. Recoverable from git history
+  (last present at `d53a7a4`), and the numbers are above if it is ever re-run.
+- `skills/troubleshooter-d/` — kept, because it is the record of *why* the format
+  matters: 98% probe rate while never questioning the premise.
 
 ### Kept
 

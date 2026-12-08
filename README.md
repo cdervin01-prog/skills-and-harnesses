@@ -11,7 +11,6 @@ harness/
   SCOREBOARD.md        — task, time, tokens, free-use bar
 skills/
   troubleshooter-lite/ — the live skill; installed as ~/.agents/skills/troubleshooter/
-  troubleshooter-fat/  — retired record, 4184 tok, 0/50 rejects a false premise
   troubleshooter-d/    — retired record, obeys the process, never questions the premise
   troubleshooter-min/  — 16-line payload used by the decay experiments
   laneway-harness/     — map for bounded token-steering
