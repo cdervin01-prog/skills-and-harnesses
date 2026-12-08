@@ -262,6 +262,14 @@ ignores `seed`). `rejects_premise` is a phrase match, which under-counts reasoni
 moves into a memory handoff rather than prose. The direction is stable across four runs;
 the exact percentages are not.
 
+**The `d` row carries a known prompt bug.** `troubleshooter-d/SKILL.md` began with an
+HTML comment — a note to the human reader — and `load_prompt` fed it to the model as
+instructions, so `d` was scored with ~160 tokens of "RETIRED… do not ship this" at the
+top of its prompt. Fixed 2026-12-08: the loader now strips a leading comment as well as
+frontmatter, so `d`'s prompt no longer contains notes aimed at the person reading it.
+The 3946-token figure and the 20% are from the old prompt; re-run `d` before quoting
+them again. `lite` was unaffected — its prompt hashes identically before and after.
+
 
 ---
 

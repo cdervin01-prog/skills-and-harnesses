@@ -200,15 +200,19 @@ SCORERS = {
 
 
 _FRONTMATTER = re.compile(r"\A---\r?\n.*?\r?\n---\r?\n(?:\r?\n)?", re.S)
+# HTML comment at the top of a file: `<!-- ... -->`, possibly mid-line.
+_LEADING_COMMENT = re.compile(r"\A\s*<!--.*?-->\s*", re.S)
 
 
 def strip_frontmatter(text: str) -> str:
-    """Drop the YAML block the skill loader needs.
+    """Drop the YAML block the skill loader needs, and any leading HTML comment.
 
-    Frontmatter is metadata for the runtime, not instructions for the model. The
-    lite skill now carries it so it can be registered as the live skill; stripping
-    here keeps the benched prompt identical to the one that was measured.
+    Both are metadata for the runtime or notes for a human, not instructions for the
+    model. Frontmatter is what registers a skill; a comment *above* the frontmatter
+    is what un-registers it. Neither belongs in a benched prompt: the retired-skill
+    header used to be scored as though it were one of the skill's rules.
     """
+    text = _LEADING_COMMENT.sub("", text, count=1)
     return _FRONTMATTER.sub("", text, count=1)
 
 

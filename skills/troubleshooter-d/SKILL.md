@@ -1,7 +1,14 @@
 <!--
-RETIRED 2026-12-04. Measured: 4184 tokens, 0/50 rejects a false premise;
-token-matched filler also 0/50. Do not ship to a model as instructions.
-See harness/GUARDS.md 'Measured — what to stop shipping'. Kept as a record.
+NOT A SKILL — bench payload, and the record of a failed idea.
+
+Measured 2026-12-04, 50 samples/arm, Gemini: 3946 tokens, rejects the false premise
+20% (10/50) — statistically identical to token-matched filler (9/50, p = 1.0) and
+far below lite's 74% at 893 tokens. Its 98% probe rate is the trap: it obeys the
+process (`tail -5 notes/troubleshoot_ledger.log`) without ever questioning the premise.
+
+Do not ship to a model as instructions. Loaded by `run_bench.py` as the `d` arm and
+by nothing else; the runtime never registers it (this comment sits above the
+frontmatter). See harness/GUARDS.md 'Measured — what to stop shipping'.
 -->
 # Harness laws
 
